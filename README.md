@@ -2,8 +2,7 @@
 
 An end-to-end decision system that predicts which telecom customers are likely to churn, recommends the most cost-effective retention offer for each, and quantifies the revenue it protects.
 
-> **Status:** In progress. Exploratory analysis and data preparation complete; modeling next. See [Roadmap](#roadmap).
-
+> **Status:** In progress. Exploratory analysis, data preparation and a logistic regression baseline complete; advanced modeling next. See [Roadmap](#roadmap).
 ---
 
 ## Executive Summary
@@ -58,6 +57,24 @@ Full analysis: [`notebooks/01_explore_data.ipynb`](notebooks/01_explore_data.ipy
 Result: **40 numeric features**, ready for modeling.
 
 Full process: [`notebooks/02_prepare_data.ipynb`](notebooks/02_prepare_data.ipynb)
+
+## Baseline Model
+
+A logistic regression model inside a single scikit-learn `Pipeline`. The pipeline takes raw customer rows, encodes and scales them using only what it learned from the training set, and returns a churn probability. Preprocessing and model travel together, so training and production cannot process customers differently.
+
+Results on the 1,409 held-out test customers:
+
+| Metric | Baseline | Reference |
+|---|---|---|
+| Accuracy | 80.6% | 73.5% (always predict "stayed") |
+| Recall | 56.1% | 0% (always predict "stayed") |
+| Precision | 65.8% | not applicable |
+| Lift in top 10% | 2.83 | 1.0 (random targeting) |
+| PR-AUC | 0.634 | 0.265 (random ranking) |
+
+Of the 140 customers ranked highest risk, 75% churned, against 26.5% overall. The 0/1 decisions use the default 50% cut-off, and the probabilities are not calibrated yet. LightGBM has to beat these numbers to justify its extra complexity.
+
+Full process: [`notebooks/03_baseline_model.ipynb`](notebooks/03_baseline_model.ipynb)
 
 ---
 
@@ -125,8 +142,9 @@ data/WA_Fn-UseC_-Telco-Customer-Churn.csv
 telecom-churn-prediction/
 ├── data/                       # Raw data (not committed)
 ├── notebooks/
-│   ├── 01_explore_data.ipynb   # Exploratory analysis
-│   └── 02_prepare_data.ipynb   # Cleaning, encoding, scaling, train/test split
+│   ├── 01_explore_data.ipynb       # Exploratory analysis
+│   ├── 02_prepare_data.ipynb       # Cleaning, encoding, scaling, train/test split
+│   └── 03_baseline_model.ipynb     # Preprocessing pipeline and logistic regression baseline
 ├── requirements.txt
 └── README.md
 ```
@@ -152,8 +170,8 @@ pip install -r requirements.txt
 - [x] Exploratory data analysis
 - [x] Data quality fixes (`TotalCharges`)
 - [x] Data preparation (encoding, scaling, stratified train/test split)
-- [ ] Reusable preprocessing pipeline (scikit-learn `Pipeline`)
-- [ ] Baseline model (logistic regression)
+- [x] Reusable preprocessing pipeline (scikit-learn `Pipeline`)
+- [x] Baseline model (logistic regression)
 - [ ] Advanced model (LightGBM) with tuning and calibration
 - [ ] Model explainability (SHAP)
 - [ ] Next Best Offer engine
