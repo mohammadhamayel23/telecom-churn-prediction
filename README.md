@@ -191,6 +191,7 @@ telecom-churn-prediction/
 ## Limits and assumptions
 
 - The dataset describes postpaid subscribers. Markets like Jordan are mostly prepaid, where churn means a customer stops recharging. Using this approach there would need a new churn definition and new data.
+- The customers are individual consumers (B2C). Business accounts (B2B) and partner channels (B2B2C) would need their own data and their own definition of churn, such as a company not renewing its contract.
 - There is no real offer response data. The acceptance rates and costs in `src/offers.py` are my own guesses, and the offer mix (mostly the service bundle) follows directly from them. Only a campaign with a randomly held out control group can replace them.
 - All values are revenue, measured as 12 months of the current monthly charge. The dataset has no cost data, so profit is unknown. A saved customer is assumed to stay the full 12 months at the same charge.
 - The data is one snapshot. `Churn` records whether a customer left at one point in time, and the model cannot learn from changes in behavior.
