@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1130" viewBox="0 0 1400 1130" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1160" viewBox="0 0 1400 1160" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
 <style>
@@ -14,8 +14,8 @@
 .x{fill:#F9FAFB;stroke:#9CA3AF;stroke-width:1.5}
 </style>
 </defs>
-<rect width="1400" height="1130" fill="#FFFFFF"/>
-<text x="60" y="52" style="font-size:24px;font-weight:600;fill:#0F172A">Container diagram: telecom churn retention system</text>
+<rect width="1400" height="1160" fill="#FFFFFF"/>
+<text x="60" y="52" style="font-size:24px;font-weight:600;fill:#0F172A">C4 container diagram (level 2): telecom churn retention system</text>
 <text x="60" y="80" style="font-size:14px;fill:#64748B">Scope: the telecom-churn-prediction repository. Everything runs locally; offer rates and costs are simulated.</text>
 
 <rect x="120" y="110" width="380" height="110" rx="6" fill="#1E293B"/>
@@ -23,7 +23,7 @@
 <text x="310" y="167" text-anchor="middle" class="tw">[Person]</text>
 <text x="310" y="194" text-anchor="middle" class="dw">Managers and agents planning calls</text>
 
-<rect x="900" y="110" width="380" height="110" rx="6" class="x"/>
+<rect x="900" y="110" width="380" height="110" rx="6" class="x" stroke-dasharray="6 4"/>
 <text x="1090" y="145" text-anchor="middle" class="n" style="fill:#374151">Client system</text>
 <text x="1090" y="167" text-anchor="middle" class="t">[Software system, external, not built]</text>
 <text x="1090" y="194" text-anchor="middle" class="d" style="fill:#4B5563">For example a CRM calling the API</text>
@@ -89,6 +89,8 @@
 <rect x="0" y="50" width="28" height="18" rx="3" class="x"/><text x="40" y="64" class="l">External</text>
 <rect x="150" y="50" width="28" height="18" rx="3" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/><text x="190" y="64" class="l">System boundary</text>
 <path class="ln" d="M0 95H26" marker-end="url(#a)"/><text x="40" y="99" class="l">Dependency or data flow, labelled [technology]</text>
-<text x="0" y="128" class="t">Offers and simulation are shared Python modules (src/).</text>
+<rect x="0" y="116" width="28" height="18" rx="3" class="x" stroke-dasharray="4 3"/><text x="40" y="130" class="l">Hypothetical, not built</text>
+<text x="0" y="162" class="t">Offers and simulation are shared Python modules (src/).</text>
+<text x="0" y="182" class="t">Not shown: notebooks 01 to 07, where the analysis was done.</text>
 </g>
 </svg>
