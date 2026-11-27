@@ -15,8 +15,8 @@
 </style>
 </defs>
 <rect width="1400" height="1160" fill="#FFFFFF"/>
-<text x="60" y="52" style="font-size:24px;font-weight:600;fill:#0F172A">C4 container diagram (level 2): telecom churn retention system</text>
-<text x="60" y="80" style="font-size:14px;fill:#64748B">Scope: the telecom-churn-prediction repository. Everything runs locally; offer rates and costs are simulated.</text>
+<text x="60" y="52" style="font-size:24px;font-weight:600;fill:#0F172A">System architecture: telecom churn retention</text>
+<text x="60" y="80" style="font-size:14px;fill:#64748B">Container view in C4 notation (level 2). Runs locally; offer rates and costs are simulated.</text>
 
 <rect x="120" y="110" width="380" height="110" rx="6" fill="#1E293B"/>
 <text x="310" y="145" text-anchor="middle" class="nw">Retention team</text>
