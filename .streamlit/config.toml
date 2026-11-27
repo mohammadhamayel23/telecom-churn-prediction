@@ -1,0 +1,6 @@
+# Serve the dashboard on this machine only. Change address to share it on a network.
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
