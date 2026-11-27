@@ -1,188 +1,233 @@
-# Telecom Customer Churn Prediction & Retention Optimization
+# Telecom Customer Churn Prediction and Retention Offers
 
-An end-to-end decision system that predicts which telecom customers are likely to churn, recommends the most cost-effective retention offer for each, and quantifies the revenue it protects.
+I built this project to estimate which telecom customers are likely to leave, choose a retention offer for each one, and estimate how much revenue a calling campaign could protect. It uses the public IBM Telco Customer Churn dataset (7,043 customers). The work is in seven notebooks, a small Python package in `src/`, a FastAPI service and a Streamlit dashboard, all of which run locally.
 
-> **Status:** In progress. Exploratory analysis, data preparation and a logistic regression baseline complete; advanced modeling next. See [Roadmap](#roadmap).
----
+The dataset has no record of offers or how customers responded to them. Every offer acceptance rate and offer cost in this project is a simulated assumption, and every number that depends on them is labeled simulated.
 
-## Executive Summary
+## Summary
 
-Most churn projects stop at *"who will leave?"*. A retention team needs more than that. With a limited budget, they need to know:
+Contract type and tenure drive churn. Month-to-month customers churn at 42.7%, against 2.8% on two year contracts, and customers in their first 6 months churn at 52.9%. A tuned LightGBM model ranks churners better than a logistic regression baseline (PR-AUC 0.665 against 0.634 on 1,409 test customers), but the gain is small and the two models tie in the top 10%. In a simulated campaign, ranking customers by the model beats random targeting under every assumption I tested, and the program loses money if offers work less than about 0.46 times as often as assumed.
 
-1. **Who** is at risk of churning?
-2. **Who is worth saving**, given their value and the cost of an offer?
-3. **What offer** gives the best return for each customer?
-4. **How much revenue** does the program protect?
+## The problem and the approach
 
-This project is designed to answer all four, combining a churn model with a business decision layer.
+A retention team has a limited number of calls. Calling the customers most likely to churn is a start, but a customer can be very likely to leave and still be worth little, and an offer costs money whether or not it works. I split the problem into three steps.
 
----
+1. Churn probability. A LightGBM model, tuned with cross validation on the training set only, gives each customer a probability of churning (notebooks 02 to 04).
+2. Customer value and offer choice. Customer value is 12 months of the customer's current monthly charge. For each eligible offer I compute
 
-## Business Framing
+   ```
+   expected value = churn probability x customer value x P(offer works) - offer cost
+   ```
 
-Ranking customers by churn probability alone wastes budget: a high-risk, low-value customer may not be worth an offer. This system prioritizes by **expected value**:
+   and keep the offer with the highest expected value. Customers whose best expected value is 0 or below get no call. The four offers and their rates and costs are in `src/offers.py` and are simulated (notebook 06).
+3. Revenue estimate. A Monte Carlo simulation on the test set uses the real churn outcomes and draws whether each offer works, then compares no action, random targeting, churn probability ranking and expected value ranking at several call budgets, and tests how far the assumptions can move before the program loses money (notebook 07).
 
-```
-Expected value of an offer = P(churn) × customer value × P(offer works) − offer cost
-```
+The data is split 80/20 (5,634 training and 1,409 test customers), stratified on churn with `random_state=42`, before anything is fitted. The split lives in `src/data.py` so every notebook and script uses the same customers.
 
-Customers are targeted only when the expected value is positive, and contacted in order of value until the retention budget runs out.
+## Results
 
----
+All numbers are measured on the 1,409 test customers, 374 of whom churned (26.5%). Model choices were made with 5 fold cross validation on the training set only. Source: notebook 04.
 
-## Key Findings (Exploratory Analysis)
+| Metric | Logistic regression baseline | LightGBM, tuned (final) | Reference |
+|---|---|---|---|
+| PR-AUC | 0.634 | 0.665 | 0.265 (random ranking) |
+| Lift in top 10% (140 customers) | 2.83 | 2.83 | 1.0 (random targeting) |
+| Recall at 0.5 | 56.1% | 52.9% | 0% for always predicting "stayed" |
+| Precision at 0.5 | 65.8% | 67.3% | |
+| Brier score (lower is better) | 0.1381 | 0.1343 | |
 
-| Finding | Result | Implication |
+The gain from LightGBM is small. Its test PR-AUC is 0.031 higher than the baseline, with a 95% bootstrap interval from 0.012 to 0.052, and in cross validation the gap was only 0.010 (0.672 against 0.662). In the top 10% the two models are tied: 75% of the 140 highest ranked customers churned for both. LightGBM flags fewer customers at the 0.5 cut-off, so it finds about 12 fewer churners and wastes fewer offers. That cut-off was never tuned for either model.
+
+With default settings LightGBM was worse than the baseline, at a cross validated PR-AUC of 0.645 against 0.662. It only moved ahead after a random search over 50 settings.
+
+To make the comparison fair I also tuned the baseline, searching 21 values of the regularization strength `C` from 0.001 to 100. The search picked `C=1`, the default, so the tuned baseline is the same model with identical test probabilities and the table above does not change.
+
+I checked calibration because the expected value formula multiplies by the probability. Both models were already close to calibrated. Sigmoid and isotonic calibration improved the cross validated Brier score by at most 0.0003, against a spread of 0.005 between folds, so I kept the uncalibrated LightGBM.
+
+## What drives churn
+
+Notebook 05 explains the final model with SHAP on the 1,409 test customers. Contract type has the largest effect (mean absolute SHAP 0.790 in log odds), followed by tenure (0.305), online security (0.258), internet type (0.241), monthly charges (0.190) and tech support (0.179). Gender (0.011) and partner (0.001) carry almost no weight.
+
+The model learned the same patterns I found in the raw data in notebook 01:
+
+| Driver | Effect in the model (mean SHAP, test set) | Churn rate in the data |
 |---|---|---|
-| Overall churn rate (baseline) | **27%** | Reference point for all segments |
-| Month-to-month contracts | **43%** churn vs **3%** for two-year | Contract migration offers are a key lever |
-| First 6 months of tenure | **53%** churn (about 2× baseline) | Onboarding is the highest-risk window |
-| Customers past 4 years | **10%** churn | Low priority for retention spend |
+| Month-to-month contract | +0.813 | 42.7%, against 2.8% for two year contracts (notebook 01) |
+| Tenure of 0 to 6 months | +0.534 | 52.9%, against 9.5% after 4 years (notebook 01) |
+| Fiber optic internet | +0.274 | 42.1% (training set) |
+| No online security | +0.254 | 41.9% (training set) |
+| Electronic check payment | +0.203 | 45.7% (training set) |
 
-Full analysis: [`notebooks/01_explore_data.ipynb`](notebooks/01_explore_data.ipynb)
+The customers the model sees as riskiest are new, on month-to-month contracts, on fiber optic internet without security or support add-ons, and pay by electronic check. These drivers are where the four offers in notebook 06 come from. SHAP describes what the model does. It does not show that changing a contract would cause a customer to stay.
 
----
+## Business simulation
 
-## Data Preparation
+Source: notebooks 06 and 07. Churn outcomes, monthly charges and model probabilities are real. Offer acceptance rates and costs are simulated assumptions, so every value below that depends on them is simulated. The 374 test churners pay 326,579 over 12 months, which is the real revenue at risk and the upper limit on what any program could protect here.
 
-| Step | Detail |
-|---|---|
-| Cleaning | Blank `TotalCharges` for new customers (tenure 0) set to 0 |
-| Target | `Churn` encoded as 1 (churned) / 0 (stayed) |
-| Split | 80% train (5,634) / 20% test (1,409), stratified to keep the 26.5% churn rate |
-| Categorical features | 15 text columns one-hot encoded into 36 binary columns |
-| Numeric features | 4 columns standardized (mean 0, standard deviation 1) |
-| Leakage prevention | All transformations fit on the training set only |
+Under the base assumptions, 558 of the 1,409 test customers have a positive expected value and 476 of them get the service bundle as their best offer (simulated).
 
-Result: **40 numeric features**, ready for modeling.
+Net value at 500 calls (revenue protected minus offer cost), mean of 1,000 simulated repetitions with the 95% interval:
 
-Full process: [`notebooks/02_prepare_data.ipynb`](notebooks/02_prepare_data.ipynb)
+| Strategy | Net value, base assumptions (simulated) | 95% interval (simulated) | Range over one-at-a-time changes to acceptance, cost and horizon (simulated) |
+|---|---|---|---|
+| No action | 0 | | 0 |
+| Random targeting | 4,116 | -4,613 to 13,738 | -18,127 to 30,474 |
+| Churn probability ranking | 34,226 | 20,893 to 48,499 | 3,219 to 96,240 |
+| Expected value ranking | 34,934 | 21,183 to 49,797 | 2,925 to 98,952 |
 
-## Baseline Model
+Ranking customers by the model beat random targeting under every assumption I tested. Churn probability ranking was above random targeting in every one-at-a-time scenario. Expected value ranking came out ahead of random targeting in at least 98.9% of repetitions at every budget from 50 to 750 calls, by 7,384 to 30,818 on average (simulated). Its advantage never flipped when I scaled acceptance or cost anywhere from 0.3 to 3 times the assumed values.
 
-A logistic regression model inside a single scikit-learn `Pipeline`. The pipeline takes raw customer rows, encodes and scales them using only what it learned from the training set, and returns a churn probability. Preprocessing and model travel together, so training and production cannot process customers differently.
+Expected value ranking and churn probability ranking cannot be told apart at 500 calls. The two lists share 437 of 500 customers. The mean gap is 708 with a 95% interval from -3,080 to 4,814 (simulated), and when I bootstrap the test customers it is 755 with an interval from -1,165 to 2,881 (simulated). Both intervals include 0.
 
-Results on the 1,409 held-out test customers:
+The program loses money if offers work much worse than assumed. At 500 calls, with base costs and the 12 month horizon, expected value ranking breaks even when every offer works 0.46 times as often as assumed (95% interval 0.32 to 0.64, simulated). At that point the service bundle keeps 11.5% of churners instead of the assumed 25%. Random targeting needs 0.85 times the assumed rates (interval 0.57 to 1.19, simulated). Combined changes also push the ranked program below 0: acceptance at 0.5 times with costs at 1.25 times gives -4,246, and acceptance at 0.9 times with costs at 2 times gives -532 (simulated).
 
-| Metric | Baseline | Reference |
-|---|---|---|
-| Accuracy | 80.6% | 73.5% (always predict "stayed") |
-| Recall | 56.1% | 0% (always predict "stayed") |
-| Precision | 65.8% | not applicable |
-| Lift in top 10% | 2.83 | 1.0 (random targeting) |
-| PR-AUC | 0.634 | 0.265 (random ranking) |
-
-Of the 140 customers ranked highest risk, 75% churned, against 26.5% overall. The 0/1 decisions use the default 50% cut-off, and the probabilities are not calibrated yet. LightGBM has to beat these numbers to justify its extra complexity.
-
-Full process: [`notebooks/03_baseline_model.ipynb`](notebooks/03_baseline_model.ipynb)
-
----
-
-## Solution Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Raw customer data] --> B[Data validation]
-    B --> C[Feature pipeline]
-    C --> D[Churn model<br/>LightGBM, calibrated]
-    D --> E[Next Best Offer engine<br/>expected-value optimization]
-    E --> F[FastAPI service]
-    F --> G[Streamlit dashboard]
-    D -.-> H[MLflow<br/>experiment tracking]
+    CSV[data/WA_Fn-UseC_-Telco-Customer-Churn.csv] --> DATA[src/data.py<br/>clean and split]
+    DATA --> TRAIN[src/train.py<br/>one hot encoding and tuned LightGBM pipeline]
+    TRAIN --> MODEL[models/churn_model.joblib]
+    OFFERS[src/offers.py<br/>simulated offers and expected value]
+    SIM[src/simulation.py<br/>Monte Carlo of the campaign]
+    MODEL --> API[src/api.py<br/>FastAPI service]
+    OFFERS --> API
+    MODEL --> DASH[src/dashboard.py<br/>Streamlit dashboard]
+    DATA --> DASH
+    OFFERS --> DASH
+    SIM --> DASH
+    OFFERS --> SIM
 ```
 
-| Component | Purpose |
+| Part | What it does |
 |---|---|
-| **Data validation** | Catch bad or unexpected input before it reaches the model |
-| **Feature pipeline** | Identical preprocessing in training and production (no train/serve skew) |
-| **Churn model** | Predicts the probability that each customer churns |
-| **Probability calibration** | Makes predicted probabilities trustworthy for revenue calculations |
-| **Next Best Offer engine** | Chooses the offer with the highest expected value under a budget |
-| **API** | Serves predictions and recommendations to other systems |
-| **Dashboard** | An executive view (revenue impact) and an agent view (who to call, what to offer) |
+| `src/data.py` | Loads the CSV, sets the 11 blank `TotalCharges` values to 0, and makes the stratified 80/20 split with `random_state=42` |
+| `src/train.py` | Rebuilds the tuned LightGBM pipeline from notebook 04, checks that it reproduces the test PR-AUC of 0.665, and saves it to `models/churn_model.joblib` |
+| `src/offers.py` | The four offers with their simulated acceptance rates and costs, eligibility rules, expected value and the call list |
+| `src/simulation.py` | The Monte Carlo from notebook 07: net value by number of calls and the break-even acceptance |
+| `src/api.py` | FastAPI service with `/health`, `/predict`, `/recommend` and `/rank`. It validates input and labels the simulated fields in every response |
+| `src/dashboard.py` | Streamlit dashboard with an executive view (simulated net value and break-even) and an agent view (who to call and with which offer) |
 
----
+## How to run
 
-## Evaluation Plan
+I used Python 3.12 on Windows. Run every command from the project root.
 
-Only about 27% of customers churn, so accuracy is misleading: a model that predicts "no churn" for everyone would be 73% accurate and useless. The model will be judged on:
+1. Clone the repository.
 
-| Metric | Why it matters |
-|---|---|
-| **PR-AUC** | Measures how well churners are found in imbalanced data |
-| **Lift in the top 10%** | How much better than random targeting the highest-risk group is, which matches how a retention team actually works |
-| **Calibration** | Whether a predicted "70% risk" really means about 70%, which the revenue math depends on |
-| **Baseline comparison** | Every model must beat a simple logistic regression to justify its complexity |
+   ```
+   git clone https://github.com/mohammadhamayel23/telecom-churn-prediction.git
+   cd telecom-churn-prediction
+   ```
 
----
+2. Create and activate a virtual environment.
 
-## Assumptions & Limitations
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate
+   ```
 
-- **Postpaid data:** this dataset describes postpaid subscribers. Markets like Jordan are heavily prepaid, where churn is not a cancellation but a customer who stops recharging. Deploying this in such a market would require redefining churn (e.g. no activity for 30+ days). This is addressed in the planned prepaid extension (see Roadmap).
-- **No offer-response data:** the dataset doesn't record which offers customers received or how they responded. Offer acceptance rates will be **simulated assumptions**, clearly labeled, and should be replaced by A/B test results in production.
-- **Single snapshot:** the data is one point in time, so the model cannot learn from changes in customer behavior over time.
+   On Mac or Linux use `source .venv/bin/activate`.
 
----
+3. Install the requirements.
 
-## Dataset
+   ```
+   pip install -r requirements.txt
+   ```
 
-[IBM Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn): 7,043 customers, 21 columns covering demographics, services, contract, billing and churn status.
+4. Download the dataset from [Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) and save it as `data/WA_Fn-UseC_-Telco-Customer-Churn.csv`. The data is not stored in this repository.
 
-Data is **not committed** to this repository, following standard practice for customer data. Download the CSV and place it at:
+5. Train and save the model.
 
-```
-data/WA_Fn-UseC_-Telco-Customer-Churn.csv
-```
+   ```
+   python -m src.train
+   ```
 
----
+   It worked if it prints `Test PR-AUC: 0.665 (notebook 04: 0.665)` and `Saved to models/churn_model.joblib`. If the PR-AUC differs, the script stops without saving.
 
-## Project Structure
+6. Start the API.
+
+   ```
+   uvicorn src.api:app
+   ```
+
+   It worked if http://127.0.0.1:8000/health returns `{"status":"ok","model_loaded":true}`. The interactive docs are at http://127.0.0.1:8000/docs.
+
+7. Start the dashboard in a second terminal.
+
+   ```
+   streamlit run src/dashboard.py
+   ```
+
+   It worked if http://localhost:8501 shows "Retention program value on the test set" with expected value ranking at 34,934 (simulated) for 500 calls.
+
+8. Run the tests.
+
+   ```
+   pytest
+   ```
+
+   It worked if it reports 16 passed. The API tests are skipped if `models/churn_model.joblib` is missing, so run step 5 first.
+
+## Project structure
 
 ```
 telecom-churn-prediction/
-├── data/                       # Raw data (not committed)
-├── notebooks/
-│   ├── 01_explore_data.ipynb       # Exploratory analysis
-│   ├── 02_prepare_data.ipynb       # Cleaning, encoding, scaling, train/test split
-│   └── 03_baseline_model.ipynb     # Preprocessing pipeline and logistic regression baseline
-├── requirements.txt
-└── README.md
+    .streamlit/config.toml          Serves the dashboard on localhost only
+    data/                           The CSV goes here (not committed)
+    models/                         Created by python -m src.train (not committed)
+    notebooks/
+        01_explore_data.ipynb       Churn rates by contract and tenure, data quality fix
+        02_prepare_data.ipynb       Cleaning, encoding, scaling and the train/test split
+        03_baseline_model.ipynb     Logistic regression baseline in a scikit-learn Pipeline
+        04_lightgbm_model.ipynb     LightGBM tuning, comparison with the baseline, calibration
+        05_explainability.ipynb     SHAP drivers compared with notebook 01
+        06_next_best_offer.ipynb    Customer value, best offer and the 500 call list (simulated)
+        07_business_value.ipynb     Monte Carlo, sensitivity and break-even (simulated)
+    src/
+        __init__.py
+        data.py
+        train.py
+        offers.py
+        simulation.py
+        api.py
+        dashboard.py
+    tests/
+        test_api.py
+    pytest.ini
+    requirements.txt
+    README.md
 ```
 
----
+## Limits and assumptions
 
-## Setup
-
-```bash
-git clone https://github.com/mohammadhamayel23/telecom-churn-prediction.git
-cd telecom-churn-prediction
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # Mac/Linux
-pip install -r requirements.txt
-```
-
----
+- The dataset describes postpaid subscribers. Markets like Jordan are mostly prepaid, where churn means a customer stops recharging. Using this approach there would need a new churn definition and new data.
+- There is no real offer response data. The acceptance rates and costs in `src/offers.py` are my own guesses, and the offer mix (mostly the service bundle) follows directly from them. Only a campaign with a randomly held out control group can replace them.
+- All values are revenue, measured as 12 months of the current monthly charge. The dataset has no cost data, so profit is unknown. A saved customer is assumed to stay the full 12 months at the same charge.
+- The data is one snapshot. `Churn` records whether a customer left at one point in time, and the model cannot learn from changes in behavior.
+- The test set is small: 1,409 customers with 374 churners. The gap between the two ranking methods comes from a few dozen customers and is inside test set noise. The Monte Carlo and bootstrap intervals each cover one source of uncertainty, and I did not combine them.
+- Under the simulated assumptions the program can lose money. The ranked strategies break even at about 0.46 times the assumed acceptance, and random targeting at 0.85 times.
+- The tuned LightGBM beats the baseline by a small margin (PR-AUC 0.665 against 0.634) and ties it in the top 10%. With default settings it was worse.
+- Some churners look completely safe to the model. The lowest scored churner in the test set got a predicted probability of 1.8%, and nothing in the 19 features hinted that they would leave.
 
 ## Roadmap
 
-- [x] Project setup and version control
-- [x] Exploratory data analysis
-- [x] Data quality fixes (`TotalCharges`)
-- [x] Data preparation (encoding, scaling, stratified train/test split)
-- [x] Reusable preprocessing pipeline (scikit-learn `Pipeline`)
-- [x] Baseline model (logistic regression)
-- [ ] Advanced model (LightGBM) with tuning and calibration
-- [ ] Model explainability (SHAP)
-- [ ] Next Best Offer engine
-- [ ] Business value simulation
-- [ ] API (FastAPI) and dashboard (Streamlit)
-- [ ] Containerization (Docker) and CI
-- [ ] Prepaid market extension: synthetic prepaid dataset (churn = no recharge for 30+ days) to adapt the pipeline to markets like Jordan
+- [x] Exploratory data analysis and the `TotalCharges` fix
+- [x] Data preparation and a reusable scikit-learn pipeline
+- [x] Logistic regression baseline
+- [x] LightGBM with tuning and a calibration check
+- [x] SHAP explainability
+- [x] Next best offer engine with simulated offers
+- [x] Business value simulation
+- [x] FastAPI service with tests
+- [x] Streamlit dashboard
+- [ ] Data validation with Pandera
+- [ ] Experiment tracking with MLflow
+- [ ] Docker image
+- [ ] CI that runs the tests on every push
+- [ ] Prepaid extension, with churn defined as no recharge for 30 days or more
 
----
+## Tech stack
 
-## Tech Stack
+Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter.
 
-**Current:** Python · pandas · NumPy · scikit-learn · matplotlib · Jupyter
-**Planned:** LightGBM · SHAP · MLflow · FastAPI · Streamlit · Docker
+Planned: Pandera, MLflow, Docker, a CI service.
