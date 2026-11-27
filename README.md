@@ -83,21 +83,9 @@ The program loses money if offers work much worse than assumed. At 500 calls, wi
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    CSV[data/WA_Fn-UseC_-Telco-Customer-Churn.csv] --> DATA[src/data.py<br/>clean and split]
-    DATA --> TRAIN[src/train.py<br/>one hot encoding and tuned LightGBM pipeline]
-    TRAIN --> MODEL[models/churn_model.joblib]
-    OFFERS[src/offers.py<br/>simulated offers and expected value]
-    SIM[src/simulation.py<br/>Monte Carlo of the campaign]
-    MODEL --> API[src/api.py<br/>FastAPI service]
-    OFFERS --> API
-    MODEL --> DASH[src/dashboard.py<br/>Streamlit dashboard]
-    DATA --> DASH
-    OFFERS --> DASH
-    SIM --> DASH
-    OFFERS --> SIM
-```
+![C4 container diagram. The retention team uses a Streamlit dashboard, and a hypothetical client system calls a FastAPI scoring API. Both load a LightGBM model file that a training script builds from the Telco CSV. The dashboard also reads the CSV for the test set.](docs/architecture.svg)
+
+The dashboard and the API both load the same saved model. The dashboard does not call the API, so it runs on its own for a local demo, and the API is there for other systems. The training script refuses to save a model unless it reproduces the test PR-AUC from notebook 04. All offer assumptions sit in `src/offers.py`, so real campaign data would replace one file.
 
 | Part | What it does |
 |---|---|
@@ -174,6 +162,7 @@ I used Python 3.12 on Windows. Run every command from the project root.
 telecom-churn-prediction/
     .streamlit/config.toml          Serves the dashboard on localhost only
     data/                           The CSV goes here (not committed)
+    docs/architecture.svg           C4 container diagram of the running system
     models/                         Created by python -m src.train (not committed)
     notebooks/
         01_explore_data.ipynb       Churn rates by contract and tenure, data quality fix
@@ -183,6 +172,7 @@ telecom-churn-prediction/
         05_explainability.ipynb     SHAP drivers compared with notebook 01
         06_next_best_offer.ipynb    Customer value, best offer and the 500 call list (simulated)
         07_business_value.ipynb     Monte Carlo, sensitivity and break-even (simulated)
+    sql/                            Churn breakdowns in SQL; run python sql/run_queries.py
     src/
         __init__.py
         data.py
