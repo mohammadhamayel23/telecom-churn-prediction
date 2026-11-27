@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1130" viewBox="0 0 1400 1130" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+<style>
+.n{font-size:18px;font-weight:600;fill:#0F172A}
+.t{font-size:13px;fill:#64748B}
+.d{font-size:14px;fill:#334155}
+.nw{font-size:18px;font-weight:600;fill:#FFFFFF}
+.tw{font-size:13px;fill:#CBD5E1}
+.dw{font-size:14px;fill:#E2E8F0}
+.l{font-size:13px;fill:#475569}
+.ln{stroke:#475569;stroke-width:1.5;fill:none}
+.c{fill:#F1F5F9;stroke:#334155;stroke-width:1.5}
+.x{fill:#F9FAFB;stroke:#9CA3AF;stroke-width:1.5}
+</style>
+</defs>
+<rect width="1400" height="1130" fill="#FFFFFF"/>
+<text x="60" y="52" style="font-size:24px;font-weight:600;fill:#0F172A">Container diagram: telecom churn retention system</text>
+<text x="60" y="80" style="font-size:14px;fill:#64748B">Scope: the telecom-churn-prediction repository. Everything runs locally; offer rates and costs are simulated.</text>
+
+<rect x="120" y="110" width="380" height="110" rx="6" fill="#1E293B"/>
+<text x="310" y="145" text-anchor="middle" class="nw">Retention team</text>
+<text x="310" y="167" text-anchor="middle" class="tw">[Person]</text>
+<text x="310" y="194" text-anchor="middle" class="dw">Managers and agents planning calls</text>
+
+<rect x="900" y="110" width="380" height="110" rx="6" class="x"/>
+<text x="1090" y="145" text-anchor="middle" class="n" style="fill:#374151">Client system</text>
+<text x="1090" y="167" text-anchor="middle" class="t">[Software system, external, not built]</text>
+<text x="1090" y="194" text-anchor="middle" class="d" style="fill:#4B5563">For example a CRM calling the API</text>
+
+<rect x="60" y="270" width="1280" height="632" rx="10" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="1180" y="884" text-anchor="end" style="font-size:14px;font-weight:600;fill:#475569">Churn retention system</text>
+<text x="1320" y="884" text-anchor="end" class="t">[Software system]</text>
+
+<rect x="120" y="300" width="380" height="130" rx="6" class="c"/>
+<text x="310" y="336" text-anchor="middle" class="n">Dashboard</text>
+<text x="310" y="358" text-anchor="middle" class="t">[Container: Streamlit app, src/dashboard.py]</text>
+<text x="310" y="386" text-anchor="middle" class="d">Executive view of simulated value and</text>
+<text x="310" y="406" text-anchor="middle" class="d">break-even; agent view of who to call</text>
+
+<rect x="900" y="300" width="380" height="130" rx="6" class="c"/>
+<text x="1090" y="336" text-anchor="middle" class="n">Scoring API</text>
+<text x="1090" y="358" text-anchor="middle" class="t">[Container: FastAPI app, src/api.py]</text>
+<text x="1090" y="386" text-anchor="middle" class="d">/predict, /recommend and /rank; validates</text>
+<text x="1090" y="406" text-anchor="middle" class="d">input and labels simulated fields</text>
+
+<rect x="510" y="560" width="380" height="120" rx="6" class="c"/>
+<text x="700" y="594" text-anchor="middle" class="n">Model artifact</text>
+<text x="700" y="616" text-anchor="middle" class="t">[Data store: joblib file, models/]</text>
+<text x="700" y="644" text-anchor="middle" class="d">Tuned LightGBM pipeline</text>
+
+<rect x="510" y="740" width="380" height="120" rx="6" class="c"/>
+<text x="700" y="774" text-anchor="middle" class="n">Training job</text>
+<text x="700" y="796" text-anchor="middle" class="t">[Container: Python script, src/train.py]</text>
+<text x="700" y="824" text-anchor="middle" class="d">Rebuilds the model with a stratified 80/20 split</text>
+
+<rect x="120" y="960" width="380" height="110" rx="6" class="x"/>
+<text x="310" y="995" text-anchor="middle" class="n" style="fill:#374151">IBM Telco dataset</text>
+<text x="310" y="1017" text-anchor="middle" class="t">[Data file, external: CSV from Kaggle]</text>
+<text x="310" y="1044" text-anchor="middle" class="d" style="fill:#4B5563">7,043 customers; not committed</text>
+
+<path class="ln" d="M310 220V298" marker-end="url(#a)"/>
+<text x="322" y="240" class="l">Reviews call lists and value</text>
+<text x="322" y="258" class="l">[Browser, localhost]</text>
+
+<path class="ln" d="M1090 220V298" marker-end="url(#a)"/>
+<text x="1102" y="240" class="l">Requests scores and offers</text>
+<text x="1102" y="258" class="l">[JSON over HTTP]</text>
+
+<path class="ln" d="M310 430V620H508" marker-end="url(#a)"/>
+<text x="330" y="610" class="l">Loads [joblib]</text>
+
+<path class="ln" d="M1090 430V620H892" marker-end="url(#a)"/>
+<text x="1070" y="610" text-anchor="end" class="l">Loads [joblib]</text>
+
+<path class="ln" d="M700 740V682" marker-end="url(#a)"/>
+<text x="712" y="716" class="l">Saves only if test PR-AUC matches 0.665</text>
+
+<path class="ln" d="M700 860V930H420V958" marker-end="url(#a)"/>
+<text x="712" y="924" class="l">Reads [CSV]</text>
+
+<path class="ln" d="M170 430V958" marker-end="url(#a)"/>
+<text x="182" y="700" class="l">Reads test set [CSV]</text>
+
+<g transform="translate(900,950)">
+<text x="0" y="0" style="font-size:14px;font-weight:600;fill:#0F172A">Key</text>
+<rect x="0" y="16" width="28" height="18" rx="3" fill="#1E293B"/><text x="40" y="30" class="l">Person</text>
+<rect x="150" y="16" width="28" height="18" rx="3" class="c"/><text x="190" y="30" class="l">Container or data store</text>
+<rect x="0" y="50" width="28" height="18" rx="3" class="x"/><text x="40" y="64" class="l">External</text>
+<rect x="150" y="50" width="28" height="18" rx="3" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="5 4"/><text x="190" y="64" class="l">System boundary</text>
+<path class="ln" d="M0 95H26" marker-end="url(#a)"/><text x="40" y="99" class="l">Dependency or data flow, labelled [technology]</text>
+<text x="0" y="128" class="t">Offers and simulation are shared Python modules (src/).</text>
+</g>
+</svg>
