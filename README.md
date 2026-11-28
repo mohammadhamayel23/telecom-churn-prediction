@@ -160,12 +160,22 @@ I used Python 3.12 on Windows. Run every command from the project root.
 
    GitHub Actions runs pytest on Python 3.12 on every push and pull request (`.github/workflows/tests.yml`). The dataset and the model are not in the repository, so the API tests are skipped in CI and pytest reports 16 skipped. The CI run checks that the requirements install on Linux and that `src/api.py` imports. It does not test any predictions.
 
+9. Run the API in Docker instead of step 6, if you prefer. The image installs only the packages the API needs, from `requirements-api.txt`, pinned to the same versions as `requirements.txt`. The model is not in the image, so train it first (step 5) and mount `models/` when you start the container.
+
+   ```
+   docker build -t churn-api .
+   docker run --rm -p 8000:8000 -v "${PWD}/models:/app/models:ro" churn-api
+   ```
+
+   These are PowerShell commands. On Mac or Linux use `-v "$(pwd)/models:/app/models:ro"`. It worked if http://127.0.0.1:8000/health returns `{"status":"ok","model_loaded":true}`. Without the mount the container stops at startup with `Model file not found at /app/models/churn_model.joblib`. On my machine `docker image ls` reports the image at 701 MB.
+
 ## Project structure
 
 ```
 telecom-churn-prediction/
     .github/workflows/tests.yml     Installs the requirements and runs pytest in CI
     .streamlit/config.toml          Serves the dashboard on localhost only
+    .dockerignore                   Keeps everything except the API files out of the image
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system
     models/                         Created by python -m src.train (not committed)
@@ -188,8 +198,10 @@ telecom-churn-prediction/
         dashboard.py
     tests/
         test_api.py
+    Dockerfile                      Serves src/api.py with Uvicorn on port 8000
     pytest.ini
     requirements.txt
+    requirements-api.txt            Only the packages the API image needs
     README.md
 ```
 
@@ -218,12 +230,12 @@ telecom-churn-prediction/
 - [x] Streamlit dashboard
 - [ ] Data validation with Pandera
 - [ ] Experiment tracking with MLflow
-- [ ] Docker image
+- [x] Docker image
 - [ ] CI that runs the tests on every push
 - [ ] Prepaid extension, with churn defined as no recharge for 30 days or more
 
 ## Tech stack
 
-Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter.
+Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter, Docker.
 
-Planned: Pandera, MLflow, Docker, a CI service.
+Planned: Pandera, MLflow, a CI service.
