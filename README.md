@@ -163,7 +163,7 @@ I used Python 3.12 on Windows. Run every command from the project root.
 
    GitHub Actions runs pytest on Python 3.12 on every push and pull request (`.github/workflows/tests.yml`). The dataset and the model are not in the repository, so the API tests and the real CSV test are skipped in CI, and pytest reports 16 passed and 17 skipped. The CI run checks that the requirements install on Linux and that `src/api.py` imports. It also runs the schema tests on the hand-written rows. It does not test any predictions.
 
-9. Run the API in Docker instead of step 6, if you prefer. The image installs only the packages the API needs, from `requirements-api.txt`, pinned to the same versions as `requirements.txt`. The model is not in the image, so train it first (step 5) and mount `models/` when you start the container.
+9. Run the API in Docker instead of step 6, if you prefer. The image installs only the packages the API needs, from `requirements-api.txt`. They are pinned to the same versions as `requirements.txt` except python-dateutil, which is 4.0.0 in the image because the API does not use MLflow. The model is not in the image, so train it first (step 5) and mount `models/` when you start the container.
 
    ```
    docker build -t churn-api .
