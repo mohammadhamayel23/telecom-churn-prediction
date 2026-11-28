@@ -92,7 +92,7 @@ The dashboard and the API both load the same saved model. The dashboard does not
 | Part | What it does |
 |---|---|
 | `src/data.py` | Loads the CSV, sets the 11 blank `TotalCharges` values to 0, and makes the stratified 80/20 split with `random_state=42` |
-| `src/train.py` | Rebuilds the tuned LightGBM pipeline from notebook 04, checks that it reproduces the test PR-AUC of 0.665, and saves it to `models/churn_model.joblib` |
+| `src/train.py` | Rebuilds the tuned LightGBM pipeline from notebook 04, checks that it reproduces the test PR-AUC of 0.665, saves it to `models/churn_model.joblib` and logs the run to MLflow in `mlruns/` |
 | `src/offers.py` | The four offers with their simulated acceptance rates and costs, eligibility rules, expected value and the call list |
 | `src/simulation.py` | The Monte Carlo from notebook 07: net value by number of calls and the break-even acceptance |
 | `src/api.py` | FastAPI service with `/health`, `/predict`, `/recommend` and `/rank`. It validates input and labels the simulated fields in every response |
@@ -133,6 +133,8 @@ I used Python 3.12 on Windows. Run every command from the project root.
    ```
 
    It worked if it prints `Test PR-AUC: 0.665 (notebook 04: 0.665)` and `Saved to models/churn_model.joblib`. If the PR-AUC differs, the script stops without saving.
+
+   Each run also logs its parameters, the test PR-AUC and the saved model to `mlruns/` with MLflow. To view the runs, start `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db` and open http://127.0.0.1:5000.
 
 6. Start the API.
 
@@ -178,6 +180,7 @@ telecom-churn-prediction/
     .dockerignore                   Keeps everything except the API files out of the image
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system
+    mlruns/                         MLflow runs, created by python -m src.train (not committed)
     models/                         Created by python -m src.train (not committed)
     notebooks/
         01_explore_data.ipynb       Churn rates by contract and tenure, data quality fix
@@ -229,13 +232,13 @@ telecom-churn-prediction/
 - [x] FastAPI service with tests
 - [x] Streamlit dashboard
 - [ ] Data validation with Pandera
-- [ ] Experiment tracking with MLflow
+- [x] Experiment tracking with MLflow
 - [x] Docker image
 - [ ] CI that runs the tests on every push
 - [ ] Prepaid extension, with churn defined as no recharge for 30 days or more
 
 ## Tech stack
 
-Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter, Docker.
+Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter, Docker, MLflow.
 
-Planned: Pandera, MLflow, a CI service.
+Planned: Pandera, a CI service.
