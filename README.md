@@ -1,5 +1,7 @@
 # Telecom Customer Churn Prediction and Retention Offers
 
+[![tests](https://github.com/mohammadhamayel23/telecom-churn-prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/mohammadhamayel23/telecom-churn-prediction/actions/workflows/tests.yml)
+
 I built this project to estimate which telecom customers are likely to leave, choose a retention offer for each one, and estimate how much revenue a calling campaign could protect. It uses the public IBM Telco Customer Churn dataset (7,043 customers). The work is in seven notebooks, a small Python package in `src/`, a FastAPI service and a Streamlit dashboard, all of which run locally.
 
 The dataset has no record of offers or how customers responded to them. Every offer acceptance rate and offer cost in this project is a simulated assumption, and every number that depends on them is labeled simulated.
@@ -156,10 +158,13 @@ I used Python 3.12 on Windows. Run every command from the project root.
 
    It worked if it reports 16 passed. The API tests are skipped if `models/churn_model.joblib` is missing, so run step 5 first.
 
+   GitHub Actions runs pytest on Python 3.12 on every push and pull request (`.github/workflows/tests.yml`). The dataset and the model are not in the repository, so the API tests are skipped in CI and pytest reports 16 skipped. The CI run checks that the requirements install on Linux and that `src/api.py` imports. It does not test any predictions.
+
 ## Project structure
 
 ```
 telecom-churn-prediction/
+    .github/workflows/tests.yml     Installs the requirements and runs pytest in CI
     .streamlit/config.toml          Serves the dashboard on localhost only
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system

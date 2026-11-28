@@ -5,9 +5,6 @@ from fastapi.testclient import TestClient
 
 from src.api import DEFAULT_MODEL_PATH, app
 
-if not Path(DEFAULT_MODEL_PATH).exists():
-    pytest.skip("models/churn_model.joblib is missing. Run python -m src.train first.", allow_module_level=True)
-
 # A made-up customer with the risk profile notebook 05 points to: new, month-to-month, fiber, electronic check.
 CUSTOMER = {
     "gender": "Female",
@@ -51,6 +48,9 @@ LOW_RISK = {
 
 @pytest.fixture(scope="module")
 def client():
+    # A module level skip collects no tests, and pytest exits with code 5 on that, which would fail CI.
+    if not Path(DEFAULT_MODEL_PATH).exists():
+        pytest.skip("models/churn_model.joblib is missing. Run python -m src.train first.")
     with TestClient(app) as test_client:
         yield test_client
 
