@@ -91,7 +91,8 @@ The dashboard and the API both load the same saved model. The dashboard does not
 
 | Part | What it does |
 |---|---|
-| `src/data.py` | Loads the CSV, sets the 11 blank `TotalCharges` values to 0, and makes the stratified 80/20 split with `random_state=42` |
+| `src/data.py` | Loads the CSV, sets the 11 blank `TotalCharges` values to 0, checks the data against `src/schema.py`, and makes the stratified 80/20 split with `random_state=42` |
+| `src/schema.py` | Pandera schema for the CSV after the `TotalCharges` fix: column types, the allowed values of every text column, `tenure` from 0 to 72, `MonthlyCharges` above 0 and `TotalCharges` of 0 or more. All 7,043 rows pass |
 | `src/train.py` | Rebuilds the tuned LightGBM pipeline from notebook 04, checks that it reproduces the test PR-AUC of 0.665, saves it to `models/churn_model.joblib` and logs the run to MLflow in `mlruns/` |
 | `src/offers.py` | The four offers with their simulated acceptance rates and costs, eligibility rules, expected value and the call list |
 | `src/simulation.py` | The Monte Carlo from notebook 07: net value by number of calls and the break-even acceptance |
@@ -158,9 +159,9 @@ I used Python 3.12 on Windows. Run every command from the project root.
    pytest
    ```
 
-   It worked if it reports 16 passed. The API tests are skipped if `models/churn_model.joblib` is missing, so run step 5 first.
+   It worked if it reports 33 passed. The 16 API tests are skipped if `models/churn_model.joblib` is missing, so run step 5 first. The schema tests use three hand-written test customers, plus one test that checks every row of the real CSV and is skipped if the CSV is missing.
 
-   GitHub Actions runs pytest on Python 3.12 on every push and pull request (`.github/workflows/tests.yml`). The dataset and the model are not in the repository, so the API tests are skipped in CI and pytest reports 16 skipped. The CI run checks that the requirements install on Linux and that `src/api.py` imports. It does not test any predictions.
+   GitHub Actions runs pytest on Python 3.12 on every push and pull request (`.github/workflows/tests.yml`). The dataset and the model are not in the repository, so the API tests and the real CSV test are skipped in CI, and pytest reports 16 passed and 17 skipped. The CI run checks that the requirements install on Linux and that `src/api.py` imports. It also runs the schema tests on the hand-written rows. It does not test any predictions.
 
 9. Run the API in Docker instead of step 6, if you prefer. The image installs only the packages the API needs, from `requirements-api.txt`, pinned to the same versions as `requirements.txt`. The model is not in the image, so train it first (step 5) and mount `models/` when you start the container.
 
@@ -194,6 +195,7 @@ telecom-churn-prediction/
     src/
         __init__.py
         data.py
+        schema.py
         train.py
         offers.py
         simulation.py
@@ -201,6 +203,7 @@ telecom-churn-prediction/
         dashboard.py
     tests/
         test_api.py
+        test_schema.py
     Dockerfile                      Serves src/api.py with Uvicorn on port 8000
     pytest.ini
     requirements.txt
@@ -231,14 +234,12 @@ telecom-churn-prediction/
 - [x] Business value simulation
 - [x] FastAPI service with tests
 - [x] Streamlit dashboard
-- [ ] Data validation with Pandera
+- [x] Data validation with Pandera
 - [x] Experiment tracking with MLflow
 - [x] Docker image
-- [ ] CI that runs the tests on every push
+- [x] CI that runs the tests on every push
 - [ ] Prepaid extension, with churn defined as no recharge for 30 days or more
 
 ## Tech stack
 
-Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter, Docker, MLflow.
-
-Planned: Pandera, a CI service.
+Used: Python 3.12, pandas, NumPy, SciPy, scikit-learn, LightGBM, SHAP, matplotlib, joblib, FastAPI, Pydantic, Uvicorn, Streamlit, pytest, Jupyter, Docker, MLflow, Pandera, GitHub Actions.
