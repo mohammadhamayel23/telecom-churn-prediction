@@ -87,6 +87,22 @@ The program loses money if offers work much worse than assumed. At 500 calls, wi
 
 Under the simulated assumptions, a team with about 500 calls should work down the expected value list. It would have no reason to call past the 558 customers with a positive expected value, because for everyone below them the offer is expected to cost more than it saves. At this budget, calling in order of churn probability gives about the same result, so a team that wants a simpler rule loses little. The assumptions are the weak point. The program stops paying if offers work about half as well as I assumed, so a real team should first run a small campaign with a randomly held out control group and replace the numbers in `src/offers.py` with what it measures.
 
+## Dashboard
+
+Run `streamlit run src/dashboard.py` to see these. The churn outcomes, monthly charges and model probabilities are real, and everything that depends on offer acceptance or cost is simulated.
+
+![Net value by number of calls for the 1,409 test customers. Expected value ranking and churn probability ranking rise together to about 35,000 at 500 calls, random targeting stays far below, and the shaded bands show the 95% interval (simulated).](docs/dashboard_net_value.png)
+
+Net value by number of calls for the four strategies, with the 95% interval as a band. The dotted line marks the selected budget of 500 calls.
+
+![Mean net value at 500 calls as every offer's acceptance rate is scaled from 0 to 2 times the assumed rate. The ranked strategies cross zero at about 0.46 and random targeting at about 0.85 (simulated).](docs/dashboard_acceptance_test.png)
+
+Mean net value at 500 calls as every offer's acceptance rate is scaled. The ranked strategies cross zero at about 0.46 times the assumed rate, and random targeting at about 0.85.
+
+![Agent view of the dashboard: a call list with customer, churn probability, customer value, best offer, simulated offer cost and expected value.](docs/dashboard_call_list.png)
+
+The agent view lists the customers with a positive expected value in call order, with the offer and its simulated cost.
+
 ## Architecture
 
 ![C4 container diagram. The retention team uses a Streamlit dashboard, and a hypothetical client system calls a FastAPI scoring API. Both load a LightGBM model file that a training script builds from the Telco CSV. The dashboard also reads the CSV for the test set.](docs/architecture.svg)
