@@ -201,6 +201,7 @@ telecom-churn-prediction/
     .dockerignore                   Keeps everything except the API files out of the image
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system
+    docs/dashboard_*.png            Screenshots of the dashboard used in this README
     mlruns/                         MLflow runs, created by python -m src.train (not committed)
     models/                         Created by python -m src.train (not committed)
     notebooks/
