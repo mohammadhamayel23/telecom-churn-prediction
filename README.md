@@ -6,6 +6,8 @@ I built this project to estimate which telecom customers are likely to leave, ch
 
 The dataset has no record of offers or how customers responded to them. Every offer acceptance rate and offer cost in this project is a simulated assumption, and every number that depends on them is labeled simulated.
 
+![One-page overview: the system, what the simulation found, and the call list](docs/overview.png)
+
 ## Summary
 
 Contract type and tenure drive churn. Month-to-month customers churn at 42.7%, against 2.8% on two year contracts, and customers in their first 6 months churn at 52.9%. A tuned LightGBM model ranks churners better than a logistic regression baseline (PR-AUC 0.665 against 0.634 on 1,409 test customers), but the gain is small and the two models tie in the top 10%. In a simulated campaign, ranking customers by the model beats random targeting under every assumption I tested, and the program loses money if offers work less than about 0.46 times as often as assumed.
@@ -202,6 +204,7 @@ telecom-churn-prediction/
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system
     docs/dashboard_*.png            Screenshots of the dashboard used in this README
+    docs/overview.png               One-page overview image at the top of this README
     mlruns/                         MLflow runs, created by python -m src.train (not committed)
     models/                         Created by python -m src.train (not committed)
     notebooks/
