@@ -83,6 +83,10 @@ Expected value ranking and churn probability ranking cannot be told apart at 500
 
 The program loses money if offers work much worse than assumed. At 500 calls, with base costs and the 12 month horizon, expected value ranking breaks even when every offer works 0.46 times as often as assumed (95% interval 0.32 to 0.64, simulated). At that point the service bundle keeps 11.5% of churners instead of the assumed 25%. Random targeting needs 0.85 times the assumed rates (interval 0.57 to 1.19, simulated). Combined changes also push the ranked program below 0: acceptance at 0.5 times with costs at 1.25 times gives -4,246, and acceptance at 0.9 times with costs at 2 times gives -532 (simulated).
 
+## What I would take from this
+
+Under the simulated assumptions, a team with about 500 calls should work down the expected value list. It would have no reason to call past the 558 customers with a positive expected value, because for everyone below them the offer is expected to cost more than it saves. At this budget, calling in order of churn probability gives about the same result, so a team that wants a simpler rule loses little. The assumptions are the weak point. The program stops paying if offers work about half as well as I assumed, so a real team should first run a small campaign with a randomly held out control group and replace the numbers in `src/offers.py` with what it measures.
+
 ## Architecture
 
 ![C4 container diagram. The retention team uses a Streamlit dashboard, and a hypothetical client system calls a FastAPI scoring API. Both load a LightGBM model file that a training script builds from the Telco CSV. The dashboard also reads the CSV for the test set.](docs/architecture.svg)
