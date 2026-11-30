@@ -91,19 +91,11 @@ Under the simulated assumptions, a team with about 500 calls should work down th
 
 ## Dashboard
 
-Run `streamlit run src/dashboard.py` to see these. The churn outcomes, monthly charges and model probabilities are real, and everything that depends on offer acceptance or cost is simulated.
-
-![Net value by number of calls for the 1,409 test customers. Expected value ranking and churn probability ranking rise together to about 35,000 at 500 calls, random targeting stays far below, and the shaded bands show the 95% interval (simulated).](docs/dashboard_net_value.png)
-
-Net value by number of calls for the four strategies, with the 95% interval as a band. The dotted line marks the selected budget of 500 calls.
+Run `streamlit run src/dashboard.py` to see it. The executive view's net value chart and the agent view's call list are in the overview image at the top of this README. The churn outcomes, monthly charges and model probabilities are real, and everything that depends on offer acceptance or cost is simulated.
 
 ![Mean net value at 500 calls as every offer's acceptance rate is scaled from 0 to 2 times the assumed rate. The ranked strategies cross zero at about 0.46 and random targeting at about 0.85 (simulated).](docs/dashboard_acceptance_test.png)
 
 Mean net value at 500 calls as every offer's acceptance rate is scaled. The ranked strategies cross zero at about 0.46 times the assumed rate, and random targeting at about 0.85.
-
-![Agent view of the dashboard: a call list with customer, churn probability, customer value, best offer, simulated offer cost and expected value.](docs/dashboard_call_list.png)
-
-The agent view lists the customers with a positive expected value in call order, with the offer and its simulated cost.
 
 ## Architecture
 
@@ -203,7 +195,7 @@ telecom-churn-prediction/
     .dockerignore                   Keeps everything except the API files out of the image
     data/                           The CSV goes here (not committed)
     docs/architecture.svg           C4 container diagram of the running system
-    docs/dashboard_*.png            Screenshots of the dashboard used in this README
+    docs/dashboard_*.png            Screenshots of the dashboard
     docs/overview.png               One-page overview image at the top of this README
     mlruns/                         MLflow runs, created by python -m src.train (not committed)
     models/                         Created by python -m src.train (not committed)
